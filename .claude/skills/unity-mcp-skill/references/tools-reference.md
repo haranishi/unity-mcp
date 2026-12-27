@@ -212,6 +212,8 @@ manage_gameobject(
     save_as_prefab=False,
     prefab_path="Assets/Prefabs/MyCube.prefab"
 )
+# save_as_prefab=True saves the asset AND keeps the new object in the scene, now connected
+# to that prefab. Delete it afterwards if you only wanted the asset.
 
 # Prefab instantiation — place a prefab instance in the scene
 manage_gameobject(
@@ -520,6 +522,8 @@ manage_asset(action="delete", path="Assets/OldAsset.asset")
 ### manage_prefabs
 
 Prefab assets: headless edits with `modify_contents`, or interactive editing in a prefab stage.
+Scene-instance overrides: list before applying or reverting so you can select the
+object, component and exact serialized property. Applying writes a prefab asset.
 
 ```python
 # Get prefab info
@@ -573,7 +577,35 @@ manage_prefabs(
 manage_prefabs(action="open_prefab_stage", prefab_path="Assets/Prefabs/Enemy.prefab")
 manage_prefabs(action="save_prefab_stage")
 manage_prefabs(action="close_prefab_stage")  # back to the main scene
+
+# Inspect overrides with both instanceValue and prefabValue, grouped by component
+manage_prefabs(action="list_overrides", target="HUD", child_path="Health",
+               component_type="RectTransform", property_prefix="m_Anchor")
+
+# Revert one property; unrelated properties and children keep their overrides
+manage_prefabs(action="revert_overrides", target="HUD", child_path="Health",
+               component_type="RectTransform", property_path="m_AnchorMin.x")
+
+# Apply one property to its source prefab (prefab_path can select an ancestor)
+manage_prefabs(action="apply_overrides", target="Player", component_type="Rigidbody",
+               property_path="m_Mass")
+
+# Select a structural override using its kind and index from list_overrides
+manage_prefabs(action="revert_overrides", target="Player",
+               override_type="added_component", override_index=0)
 ```
+
+`target` accepts a scene name, hierarchy path or instance ID, including inactive
+objects. Writes without filters change property overrides on that object and its
+components; descendants require an explicit target, `child_path` or `override_index`.
+`property_prefix` filters listings only. Structural kinds are `added_component`,
+`removed_component`, `added_gameobject` and `removed_gameobject`; ambiguous selections
+require an index. Indices belong to the current listing and can change after writes.
+Removed GameObject support is reported by `removedGameObjectsSupported`; older
+editors without the API return an empty list. Default overrides are excluded unless
+`include_default_overrides=True`; writes also require an exact `property_path`.
+Unsupported serialized value types return availability flags rather than a guessed
+value. Scene-only references cannot be applied to prefab assets.
 
 ---
 
@@ -821,6 +853,8 @@ manage_build(action="scenes", scenes='["Assets/Scenes/Menu.unity", "Assets/Scene
 manage_build(action="build", target="windows64", output_path="Builds/Win/Game.exe", development="true")
 manage_build(action="status", job_id="<job_id>")
 ```
+
+`status` can report `Succeeded` with `errors` above 0: the result comes from the build report, while `errors` also counts error messages logged during the build (by editor scripts or packages). Read them before deciding the build is broken, and launch the player to be sure.
 
 Targets: `windows64`, `osx`, `linux64`, `android`, `ios`, `webgl`, `uwp`, `tvos`, `visionos`. Switching `platform` reimports assets. [Full parameters](https://coplaydev.github.io/unity-mcp/reference/tools/core/manage_build)
 
@@ -1717,6 +1751,8 @@ Group: `scripting_ext`.
 ### execute_code
 
 Runs a C# method body inside the editor, compiled in memory (no script file). `System`, `System.Collections.Generic`, `System.Linq`, `System.Reflection`, `UnityEngine` and `UnityEditor` are imported; `return` a value to get it back. Actions: `execute`, `get_history`, `replay` (`index`), `clear_history`. `safety_checks` (default on) blocks known dangerous calls but is not a sandbox. `compiler`: `auto` (Roslyn if installed, else CodeDom with C# 6), `roslyn`, `codedom`.
+
+Under CodeDom, write C# 6: no `out var`, tuples, `is T x` patterns, switch expressions, local functions or `using var` declarations. With both `System` and `UnityEngine` imported, a bare `Object` is ambiguous: write `UnityEngine.Object`.
 
 ```python
 execute_code(action="execute", code="return Selection.gameObjects.Select(g => g.name).ToArray();")
