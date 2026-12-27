@@ -1,7 +1,7 @@
 {
   "manifest_version": "0.3",
   "name": "Unity MCP",
-  "version": "10.3.0",
+  "version": "10.4.0",
   "description": "AI-powered Unity Editor automation via MCP - manage GameObjects, scripts, materials, scenes, prefabs, VFX, and run tests",
   "author": {
     "name": "Coplay",
@@ -107,7 +107,7 @@
     },
     {
       "name": "manage_asset",
-      "description": "Create, modify, search, and organize Unity assets"
+      "description": "Create, modify, search, and organize Unity assets; explore built AssetBundle contents"
     },
     {
       "name": "manage_build",
